@@ -1,0 +1,7 @@
+HƯỚNG DẪN QUẢN TRỊ (dùng hằng ngày)
+1. Mở link web -> bấm "🔒 Quản trị" (góc trái dưới) -> nhập mật khẩu mặc định: ndu@2026 -> đổi ngay bằng "🔑 Đổi mật khẩu".
+2. Khi đăng nhập admin sẽ thấy các nút: thêm năm, tải ảnh sơ đồ, nhập tên lớp, sửa tên phòng, tải ảnh phòng, mã QR, sao lưu.
+3. Sửa xong bấm "☁ Cập nhật lên web". Khoảng 1-2 phút sau mọi người mở link sẽ thấy dữ liệu mới. Không cần chép file.
+4. Lần đầu cần "⚙ Kết nối GitHub" (làm 1 lần) - xem HUONG_DAN_DANG_KY_LINK.txt.
+5. Đăng nhập admin trên máy khác: dữ liệu đã cập nhật sẽ tự nạp về máy đó.
+Lưu ý: mật khẩu kiểm tra trên trình duyệt nên chỉ để ngăn người xem thông thường. Người xem không thể ghi dữ liệu lên web vì không có token.

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart School Map - Bản đồ số Trường THCS Nguyễn Đức Ứng</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#163a70">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="adminBar" class="admin-bar admin-only"><b>🔓 Chế độ quản trị</b><span>Sửa xong bấm "Cập nhật lên web" để mọi người thấy ngay.</span>
+        <span class="admin-bar-actions"><button type="button" id="adminPublish">☁ Cập nhật lên web</button><button type="button" id="adminGh">⚙ Kết nối GitHub</button><button type="button" id="adminChangePass">🔑 Đổi mật khẩu</button><button type="button" id="adminLogout">Thoát</button></span></div>
+    <button type="button" id="adminLogin" class="admin-fab guest-only" title="Đăng nhập quản trị">🔒 Quản trị</button>
+    <div id="ghModal" class="lightbox hidden"><div class="qr-card gh-card"><h3>Kết nối GitHub để cập nhật 1 chạm</h3>
+        <label>Tên tài khoản GitHub<input id="ghOwner" class="admin-input" placeholder="ten-tai-khoan"></label>
+        <label>Tên kho (repository)<input id="ghRepo" class="admin-input" placeholder="so-do-truong"></label>
+        <label>Nhánh<input id="ghBranch" class="admin-input" value="main"></label>
+        <label>Token (quyền Contents: Read and write)<input id="ghToken" type="password" class="admin-input" autocomplete="off"></label>
+        <p class="gh-note">Token chỉ lưu trên trình duyệt này. Xem hướng dẫn trong file HUONG_DAN_DANG_KY_LINK.txt.</p>
+        <div class="qr-actions"><button type="button" class="btn-secondary" id="ghClear">Xóa kết nối</button><button type="button" class="btn-secondary" id="ghCancel">Hủy</button><button type="button" class="btn-primary" id="ghSave">Lưu &amp; kiểm tra</button></div></div></div>
+    <div id="adminModal" class="lightbox hidden"><div class="qr-card"><h3>Đăng nhập quản trị</h3>
+        <input type="password" id="adminPass" class="admin-input" placeholder="Mật khẩu" autocomplete="current-password"><p id="adminErr" class="qr-warn"></p>
+        <div class="qr-actions"><button type="button" class="btn-secondary" id="adminCancel">Hủy</button><button type="button" class="btn-primary" id="adminOk">Đăng nhập</button></div></div></div>
+
+    <header class="hero-banner" style="--banner-img: url('hinhnen.jpg');">
+        <div class="hero-overlay">
+            <div class="hero-inner">
+                <img src="logo-truong.jpg" alt="Logo Trường THCS Nguyễn Đức Ứng" class="school-logo">
+                <div class="hero-text">
+                    <span class="hero-tag">SMART SCHOOL MAP • NĂM HỌC <span id="activeYearBadge">2026–2027</span></span>
+                    <h1>BẢN ĐỒ SỐ TRƯỜNG THCS NGUYỄN ĐỨC ỨNG</h1>
+                    <p>Tra cứu phòng học, khu vực chức năng và định hướng di chuyển trong khuôn viên trường</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-wrapper">
+
+        <!-- CHỌN SƠ ĐỒ THEO NĂM HỌC (CHỈ CẦN TẢI ẢNH SƠ ĐỒ BAN ĐẦU CHO TỪNG NĂM) -->
+        <section class="card year-bar">
+            <div class="year-select-group">
+                <label for="schoolYearSelect">📅 Chọn năm học:</label>
+                <select id="schoolYearSelect" onchange="changeSchoolYear()"></select>
+            </div>
+
+            <div class="year-actions admin-only">
+                <input type="text" id="newYearInput" placeholder="Thêm năm học (VD: 2027–2028)">
+                <button type="button" class="btn-secondary" onclick="addSchoolYear()">+ Thêm năm</button>
+                <label for="yearMapUpload" class="btn-primary upload-label">
+                    🖼️ Tải ảnh sơ đồ năm này
+                </label>
+                <input type="file" id="yearMapUpload" accept="image/*" hidden onchange="uploadYearMap(event)">
+                <button type="button" class="btn-secondary" onclick="copyFromYear()" title="Sao chép tên phòng, lớp và ảnh phòng từ một năm khác">⧉ Sao chép từ năm khác</button>
+                <button type="button" class="btn-secondary" onclick="exportBackup()" title="Tải file sao lưu toàn bộ dữ liệu">⬇ Sao lưu</button>
+                <label for="importFile" class="btn-secondary upload-label" title="Nhập file sao lưu">⬆ Nhập</label>
+                <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importBackup(event)">
+            </div>
+        </section>
+
+        <!-- NỘI DUNG TRUNG TÂM: SƠ ĐỒ KHUÔN VIÊN -->
+        <section class="card map-card">
+            <div class="section-head">
+                <div>
+                    <h2>📍 Sơ đồ khuôn viên trường (<span id="mapYearLabel">2026–2027</span>)</h2>
+                    <p class="section-sub">Nhấn vào từng ô phòng hoặc khu vực để xem thông tin chi tiết.</p>
+                </div>
+                <div class="map-mode-switch">
+                    <button type="button" id="btnInteractiveMap" class="chip active" onclick="switchMapView('interactive')">Sơ đồ tương tác</button>
+                    <button type="button" id="btnImageMap" class="chip" onclick="switchMapView('image')">Ảnh sơ đồ năm học</button>
+                </div>
+            </div>
+
+            <div id="interactiveMapView">
+                <div id="panoramaView" class="panorama-box hidden">
+                    <img src="hinhnen.jpg" alt="Toàn cảnh Trường THCS Nguyễn Đức Ứng">
+                    <div id="panoramaNote" class="panorama-note"></div>
+                </div>
+                <div id="v3View">
+                    <div class="legend">
+        <span><i class="dot classroom"></i> Phòng học</span>
+        <span><i class="dot office"></i> Hành chính</span>
+        <span><i class="dot facility"></i> Công trình</span>
+        <span><i class="dot yard"></i> Sân / cây xanh</span>
+      </div>
+                    <section class="toolbar">
+      <label class="searchbox">
+        <span aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" placeholder="Tìm P.01, thư viện, Tin học, căn tin..." autocomplete="off">
+        <button id="clearSearch" type="button" title="Xóa tìm kiếm">×</button>
+      </label>
+      <select id="categoryFilter" aria-label="Lọc theo khu vực">
+        <option value="all">Tất cả khu vực</option>
+        <option value="classroom">Dãy phòng học</option>
+        <option value="office">Khối hành chính</option>
+        <option value="facility">Tiện ích</option>
+        <option value="yard">Sân trường & nhà xe</option>
+      </select>
+      <button class="secondary-button" id="showAll">Hiện tất cả</button>
+    </section>
+                    <div id="classBar" class="layout-bar admin-only hidden"><button type="button" class="secondary-button" id="classEditBtn">📝 Nhập tên lớp cho các phòng</button><span>Vị trí phòng giữ nguyên; chỉ tên lớp thay đổi theo từng năm học.</span></div>
+                    <div class="map-scroll">
+          <svg id="schoolMap" class="school-map" viewBox="0 0 1088 878" role="img" aria-label="Sơ đồ khuôn viên Trường THCS Nguyễn Đức Ứng năm học 2026–2027">
+<rect width="1088" height="878" fill="#fff"/>
+<rect x="0.0" y="0.0" width="1088.0" height="21.5" class="road"/>
+<rect x="1043.7" y="20.5" width="32.6" height="830.3" class="road"/>
+<rect x="0.0" y="849.9" width="1088.0" height="28.4" class="road"/>
+<rect x="120.6" y="41.9" width="615.2" height="24.6" class="road"/>
+<rect x="120.6" y="66.5" width="29.0" height="704.0" class="road"/>
+<rect x="339.8" y="66.5" width="35.0" height="49.0" class="road"/>
+<rect x="700.8" y="66.5" width="35.0" height="49.0" class="road"/>
+<rect x="149.6" y="114.4" width="776.4" height="27.0" class="road"/>
+<rect x="923.5" y="114.4" width="31.5" height="656.1" class="road"/>
+<rect x="339.8" y="138.9" width="35.0" height="383.6" class="road"/>
+<rect x="700.8" y="138.9" width="35.0" height="328.5" class="road"/>
+<rect x="373.6" y="467.4" width="362.2" height="55.1" class="road"/>
+<rect x="149.6" y="749.1" width="776.4" height="21.4" class="road"/>
+<rect x="955.0" y="301.9" width="38.0" height="82.7" class="road"/>
+<rect x="429.1" y="769.5" width="135.9" height="42.9" class="road"/>
+<path d="M673.6 30.2 H27.9 V823.2 H429.1 M565.0 823.2 H1005.7 V384.6 M1005.7 301.9 V30.2 H735.8" class="site-line"/>
+<text x="195.9" y="10.7" dy=".35em" style="font-size:9.9px" class="road-label">ĐƯỜNG 28/4</text>
+<text x="908.9" y="10.7" dy=".35em" style="font-size:9.9px" class="road-label">ĐƯỜNG 28/4</text>
+<text x="195.9" y="864.1" dy=".35em" style="font-size:9.9px" class="road-label">ĐƯỜNG TÔN ĐỨC THẮNG</text>
+<text x="930.4" y="864.1" dy=".35em" style="font-size:9.9px" class="road-label">ĐƯỜNG TÔN ĐỨC THẮNG</text>
+<g transform="rotate(-90 1059.6 507.5)"><text x="1059.6" y="507.5" dy=".35em" style="font-size:9.9px" class="road-label">ĐƯỜNG TRẦN QUỐC TOẢN</text></g>
+<image href="logo-truong.jpg" x="930.4" y="33.2" width="73.3" height="81.2"/>
+<g class="map-item" data-id="BACK_GATE"><rect x="673.6" y="20.5" width="62.2" height="22.5" class="road"/><text x="709.6" y="31.7" dy=".35em" style="font-size:6.3px">CỔNG SAU</text></g>
+<g class="map-item" data-id="SIDE_GATE"><rect x="993.0" y="301.9" width="50.7" height="82.7" class="road"/><text x="1018.3" y="343.3" dy=".35em" style="font-size:6.3px">CỔNG SAU</text></g>
+<g class="map-item" data-id="FRONT_GATE"><rect x="429.1" y="812.4" width="135.9" height="38.4" class="road"/><text x="497.1" y="832.4" dy=".35em" style="font-size:9.0px">CỔNG TRƯỚC</text></g>
+<g class="map-item" data-id="PICKUP_BACK"><rect x="1005.7" y="32.2" width="38.0" height="269.7" class="f-pick"/><g transform="rotate(-90 1024.7 121.1)"><text x="1024.7" y="121.1" dy=".35em" style="font-size:6.3px" class="t-red">KHU VỰC PHỤ HUYNH ĐÓN HỌC SINH</text></g></g>
+<g class="map-item" data-id="PICKUP_EAST"><rect x="1005.7" y="384.6" width="38.0" height="438.6" class="f-pick"/><g transform="rotate(-90 1024.7 698.9)"><text x="1024.7" y="698.9" dy=".35em" style="font-size:6.8px" class="t-red">KHU VỰC PHỤ HUYNH ĐÓN HỌC SINH</text></g></g>
+<g class="map-item" data-id="PICKUP_FRONT_LEFT"><rect x="30.1" y="823.2" width="327.2" height="26.7" class="f-pick"/><text x="135.1" y="836.5" dy=".35em" style="font-size:6.8px" class="t-red">KHU VỰC PHỤ HUYNH ĐÓN HỌC SINH</text></g>
+<g class="map-item" data-id="PICKUP_FRONT_RIGHT"><rect x="646.5" y="823.2" width="359.2" height="26.7" class="f-pick"/><text x="861.4" y="836.5" dy=".35em" style="font-size:6.8px" class="t-red">KHU VỰC PHỤ HUYNH ĐÓN HỌC SINH</text></g>
+<g class="map-item" data-id="CANTEEN"><rect x="44.6" y="41.9" width="50.7" height="73.6" class="f-peach"/><text x="69.9" y="78.7" dy=".35em" style="font-size:9.0px">CĂN TIN</text></g>
+<g class="map-item" data-id="STATIONERY"><rect x="149.6" y="78.7" width="97.5" height="36.8" class="f-peach"/><text x="198.4" y="92.7" dy=".35em" style="font-size:7.7px">QUẦY</text><text x="198.4" y="101.5" dy=".35em" style="font-size:7.7px">VPP</text></g>
+<g class="map-item" data-id="AUDITORIUM"><rect x="373.6" y="66.5" width="327.2" height="49.0" class="f-peach"/><text x="536.8" y="91.0" dy=".35em" style="font-size:9.9px">HỘI TRƯỜNG</text></g>
+<g class="map-item" data-id="SPORTS"><rect x="44.6" y="138.9" width="76.0" height="438.8" class="f-gray"/><g transform="rotate(-90 82.6 358.3)"><text x="82.6" y="358.3" dy=".35em" style="font-size:9.0px">SÂN THỂ DỤC</text></g></g>
+<g class="map-item" data-id="TEACHER_PARKING"><rect x="44.6" y="685.5" width="63.4" height="126.9" class="f-gray"/><g transform="rotate(-90 76.3 744.5)"><text x="76.3" y="744.5" dy=".35em" style="font-size:7.7px">BÃI ĐẬU XE GIÁO VIÊN</text></g></g>
+<g class="map-item" data-id="TEACHER_SHED"><rect x="120.6" y="769.5" width="308.5" height="33.2" class="f-green"/><text x="277.6" y="786.1" dy=".35em" style="font-size:9.0px">NHÀ XE GIÁO VIÊN</text></g>
+<g class="map-item" data-id="MAIN_YARD"><rect x="149.6" y="693.9" width="776.4" height="55.2" class="f-gray"/><text x="537.8" y="721.5" dy=".35em" style="font-size:9.0px">SÂN TRƯỜNG</text></g>
+<g class="map-item" data-id="GUEST_PARKING"><rect x="646.5" y="769.5" width="71.8" height="33.2" class="f-lgreen"/><text x="688.3" y="782.5" dy=".35em" style="font-size:6.3px">NHÀ XE</text><text x="688.3" y="789.7" dy=".35em" style="font-size:6.3px">KHÁCH</text></g>
+<g class="map-item" data-id="STUDENT_PARKING_1"><rect x="717.1" y="769.5" width="275.9" height="33.2" class="f-green"/><text x="893.1" y="786.1" dy=".35em" style="font-size:9.0px">NHÀ XE HỌC SINH 01</text></g>
+<g class="map-item" data-id="STUDENT_PARKING_2"><rect x="955.0" y="384.6" width="38.0" height="364.5" class="f-green"/><g transform="rotate(-90 974.0 630.4)"><text x="974.0" y="630.4" dy=".35em" style="font-size:9.0px">NHÀ XE HỌC SINH 02</text></g></g>
+<g class="map-item" data-id="GUARD"><rect x="565.0" y="791.0" width="81.5" height="32.2" class="f-peach"/><text x="605.7" y="807.1" dy=".35em" style="font-size:8.1px">P. BV</text></g>
+<g class="map-item" data-id="HERBAL"><rect x="717.1" y="602.8" width="145.5" height="82.7" class="f-bgreen"/><text x="782.1" y="639.8" dy=".35em" style="font-size:7.7px">VƯỜN</text><text x="782.1" y="648.6" dy=".35em" style="font-size:7.7px">THUỐC NAM</text></g>
+<g class="map-item" data-id="CENTRAL_YARD"><rect x="374.8" y="141.4" width="326.0" height="326.0" class="f-white"/><text x="537.8" y="442.3" dy=".35em" style="font-size:11.0px">SÂN TRƯỜNG</text></g>
+<path d="M537.8 394.7 V332.0" class="flag-pole"/><path d="M537.8 332.0 h29.3 v22.5 h-29.3 z" class="flag"/><ellipse cx="537.8" cy="397.2" rx="16.7" ry="10.0" class="flag-base"/>
+<rect x="381.1" y="156.4" width="317.6" height="100.3" class="legend-box"/><text x="539.9" y="176.5" dy=".35em" style="font-size:8.2px" class="t-left-b">SƠ ĐỒ PHÒNG HỌC NĂM HỌC: <tspan class="yearText">2026–2027</tspan></text>
+<text x="402.0" y="209.1" dy=".35em" style="font-size:8.2px" class="t-left">- BUỔI SÁNG:</text><rect x="477.2" y="201.6" width="46.0" height="12.5" class="bar-am"/><text x="402.0" y="234.2" dy=".35em" style="font-size:8.2px" class="t-left">- BUỔI CHIỀU:</text><rect x="477.2" y="226.7" width="46.0" height="12.5" class="bar-pm"/>
+<g class="map-room map-item" data-id="TOILETS_L"><rect x="149.6" y="138.9" width="64.1" height="27.6"/><text x="181.7" y="152.7" dy=".35em" style="font-size:10.5px">WC</text><rect x="213.7" y="138.9" width="64.2" height="27.6"/><text x="245.8" y="152.7" dy=".35em" style="font-size:10.5px">WC</text><rect x="277.9" y="138.9" width="64.1" height="27.6"/><text x="309.9" y="152.7" dy=".35em" style="font-size:10.5px">WC</text></g>
+<g class="map-room map-item" data-id="STAIRS_L1"><rect x="149.6" y="166.5" width="192.4" height="27.6"/><text x="245.8" y="180.3" dy=".35em" style="font-size:10.5px">CẦU THANG</text></g>
+<g class="map-room map-item" data-id="STAIRS_L2"><rect x="149.6" y="493.7" width="192.4" height="27.6"/><text x="245.8" y="507.5" dy=".35em" style="font-size:10.5px">CẦU THANG</text></g>
+<g class="map-room map-item" data-id="PGV_L1"><rect x="149.6" y="194.1" width="64.1" height="27.5"/><text x="181.7" y="207.8" dy=".35em" style="font-size:11.2px">P.GV</text></g>
+<g class="map-room map-item" data-id="PGV_L2"><rect x="213.7" y="194.1" width="64.2" height="27.5"/><text x="245.8" y="207.8" dy=".35em" style="font-size:11.2px">P.GV</text></g>
+<g class="map-room map-item" data-id="PGV_L3"><rect x="277.9" y="194.1" width="64.1" height="27.5"/><text x="309.9" y="207.8" dy=".35em" style="font-size:11.2px">P.GV</text></g>
+<text x="181.7" y="590.3" dy=".35em" style="font-size:9.0px" class="t-note">TẦNG 2</text>
+<text x="245.8" y="590.3" dy=".35em" style="font-size:9.0px" class="t-note">TẦNG 1</text>
+<text x="309.9" y="590.3" dy=".35em" style="font-size:9.0px" class="t-note">TRỆT</text>
+<g class="map-room map-item" data-id="P34"><rect x="149.6" y="221.6" width="64.1" height="27.2"/><text x="181.7" y="235.2" dy=".35em" style="font-size:12.8px">P.34</text><rect x="149.6" y="248.8" width="64.1" height="27.3"/><text x="181.7" y="262.5" dy=".35em" style="font-size:8.4px">ÂM NHẠC 2</text></g>
+<g class="map-room map-item" data-id="P33"><rect x="149.6" y="276.1" width="64.1" height="27.2"/><text x="181.7" y="289.7" dy=".35em" style="font-size:12.8px">P.33</text><rect x="149.6" y="303.3" width="64.1" height="27.2"/><text x="181.7" y="316.9" dy=".35em" style="font-size:8.4px">MĨ THUẬT 2</text></g>
+<g class="map-room map-item" data-id="P32"><rect x="149.6" y="330.5" width="64.1" height="27.2"/><text x="181.7" y="344.1" dy=".35em" style="font-size:12.8px">P.32</text><rect x="149.6" y="357.7" width="64.1" height="27.2"/><text x="181.7" y="371.3" dy=".35em" style="font-size:8.4px">TIN HỌC 2</text></g>
+<g class="map-room map-item" data-id="P31"><rect x="149.6" y="384.9" width="64.1" height="27.2"/><text x="181.7" y="398.5" dy=".35em" style="font-size:12.8px">P.31</text><rect x="149.6" y="412.1" width="64.1" height="27.2"/><text x="181.7" y="425.7" dy=".35em" style="font-size:8.4px">TIN HỌC 1</text></g>
+<g class="map-room map-item" data-id="P30"><rect x="149.6" y="439.3" width="64.1" height="27.2"/><text x="181.7" y="452.9" dy=".35em" style="font-size:12.8px">P.30</text><rect x="149.6" y="466.5" width="64.1" height="27.2"/><text x="181.7" y="480.1" dy=".35em" style="font-size:11.2px" class="cls-am">7/11</text></g>
+<g class="map-room map-item" data-id="P23"><rect x="213.7" y="221.6" width="64.2" height="27.2"/><text x="245.8" y="235.2" dy=".35em" style="font-size:12.8px">P.23</text><rect x="213.7" y="248.8" width="32.1" height="27.3"/><rect x="245.8" y="248.8" width="32.1" height="27.3"/><text x="229.8" y="262.5" dy=".35em" style="font-size:10.5px" class="cls-am">7/4</text><text x="261.8" y="262.5" dy=".35em" style="font-size:10.5px" class="cls-pm">8/8</text></g>
+<g class="map-room map-item" data-id="P24"><rect x="213.7" y="276.1" width="64.2" height="27.2"/><text x="245.8" y="289.7" dy=".35em" style="font-size:12.8px">P.24</text><rect x="213.7" y="303.3" width="32.1" height="27.2"/><rect x="245.8" y="303.3" width="32.1" height="27.2"/><text x="229.8" y="316.9" dy=".35em" style="font-size:10.5px" class="cls-am">7/5</text><text x="261.8" y="316.9" dy=".35em" style="font-size:10.5px" class="cls-pm">8/9</text></g>
+<g class="map-room map-item" data-id="P25"><rect x="213.7" y="330.5" width="64.2" height="27.2"/><text x="245.8" y="344.1" dy=".35em" style="font-size:12.8px">P.25</text><rect x="213.7" y="357.7" width="32.1" height="27.2"/><rect x="245.8" y="357.7" width="32.1" height="27.2"/><text x="229.8" y="371.3" dy=".35em" style="font-size:10.5px" class="cls-am">7/6</text><text x="261.8" y="371.3" dy=".35em" style="font-size:10.5px" class="cls-pm">8/10</text></g>
+<g class="map-room map-item" data-id="P26"><rect x="213.7" y="384.9" width="64.2" height="27.2"/><text x="245.8" y="398.5" dy=".35em" style="font-size:12.8px">P.26</text><rect x="213.7" y="412.1" width="32.1" height="27.2"/><rect x="245.8" y="412.1" width="32.1" height="27.2"/><text x="229.8" y="425.7" dy=".35em" style="font-size:10.5px" class="cls-am">7/7</text><text x="261.8" y="425.7" dy=".35em" style="font-size:10.5px" class="cls-pm">8/11</text></g>
+<g class="map-room map-item" data-id="P27"><rect x="213.7" y="439.3" width="64.2" height="27.2"/><text x="245.8" y="452.9" dy=".35em" style="font-size:12.8px">P.27</text><rect x="213.7" y="466.5" width="64.2" height="27.2"/><text x="245.8" y="480.1" dy=".35em" style="font-size:11.2px" class="cls-am">7/8</text></g>
+<g class="map-room map-item" data-id="P29"><rect x="149.6" y="522.5" width="64.1" height="27.3"/><text x="181.7" y="536.1" dy=".35em" style="font-size:12.8px">P.29</text><rect x="149.6" y="549.8" width="64.1" height="27.2"/><text x="181.7" y="563.4" dy=".35em" style="font-size:11.2px" class="cls-am">7/10</text></g>
+<g class="map-room map-item" data-id="P28"><rect x="213.7" y="522.5" width="64.2" height="27.3"/><text x="245.8" y="536.1" dy=".35em" style="font-size:12.8px">P.28</text><rect x="213.7" y="549.8" width="64.2" height="27.2"/><text x="245.8" y="563.4" dy=".35em" style="font-size:11.2px" class="cls-am">7/9</text></g>
+<g class="map-room map-item" data-id="P22"><rect x="277.9" y="221.6" width="64.1" height="108.9"/><text x="309.9" y="255.4" dy=".35em" style="font-size:12.0px">P.22</text><text x="309.9" y="269.2" dy=".35em" style="font-size:12.0px">TH.</text><text x="309.9" y="283.0" dy=".35em" style="font-size:12.0px">KHTN</text><text x="309.9" y="296.8" dy=".35em" style="font-size:12.0px">02</text></g>
+<g class="map-room map-item" data-id="P21"><rect x="277.9" y="330.5" width="64.1" height="108.8"/><text x="309.9" y="364.2" dy=".35em" style="font-size:12.0px">P.21</text><text x="309.9" y="378.0" dy=".35em" style="font-size:12.0px">TH.</text><text x="309.9" y="391.8" dy=".35em" style="font-size:12.0px">KHTN</text><text x="309.9" y="405.6" dy=".35em" style="font-size:12.0px">01</text></g>
+<g class="map-room map-item" data-id="P20"><rect x="277.9" y="439.3" width="64.1" height="27.2"/><text x="309.9" y="452.9" dy=".35em" style="font-size:12.8px">P.20</text><rect x="277.9" y="466.5" width="64.1" height="27.2"/><text x="309.9" y="480.1" dy=".35em" style="font-size:8.4px">THIẾT BỊ</text></g>
+<g class="map-room map-item" data-id="P19"><rect x="277.9" y="522.5" width="64.1" height="27.3"/><text x="309.9" y="536.1" dy=".35em" style="font-size:12.8px">P.19</text><rect x="277.9" y="549.8" width="64.1" height="27.2"/><text x="309.9" y="563.4" dy=".35em" style="font-size:8.4px">ÂM NHẠC 1</text></g>
+<g class="map-room map-item" data-id="TOILETS_R"><rect x="733.4" y="138.9" width="64.1" height="27.6"/><text x="765.4" y="152.7" dy=".35em" style="font-size:10.5px">WC</text><rect x="797.5" y="138.9" width="64.1" height="27.6"/><text x="829.6" y="152.7" dy=".35em" style="font-size:10.5px">WC</text><rect x="861.6" y="138.9" width="64.1" height="27.6"/><text x="893.7" y="152.7" dy=".35em" style="font-size:10.5px">WC</text></g>
+<g class="map-room map-item" data-id="STAIRS_R1"><rect x="733.4" y="166.5" width="192.3" height="27.6"/><text x="829.6" y="180.3" dy=".35em" style="font-size:10.5px">CẦU THANG</text></g>
+<g class="map-room map-item" data-id="STAIRS_R2"><rect x="733.4" y="495.0" width="192.3" height="27.5"/><text x="829.6" y="508.8" dy=".35em" style="font-size:10.5px">CẦU THANG</text></g>
+<g class="map-room map-item" data-id="PGV_R1"><rect x="733.4" y="466.1" width="64.1" height="27.6"/><text x="765.4" y="479.9" dy=".35em" style="font-size:11.2px">P.GV</text></g>
+<g class="map-room map-item" data-id="PGV_R2"><rect x="797.5" y="466.1" width="64.1" height="27.6"/><text x="829.6" y="479.9" dy=".35em" style="font-size:11.2px">P.GV</text></g>
+<g class="map-room map-item" data-id="PGV_R3"><rect x="861.6" y="466.1" width="64.1" height="27.6"/><text x="893.7" y="479.9" dy=".35em" style="font-size:11.2px">P.GV</text></g>
+<text x="765.4" y="590.3" dy=".35em" style="font-size:9.0px" class="t-note">TRỆT</text>
+<text x="829.6" y="590.3" dy=".35em" style="font-size:9.0px" class="t-note">TẦNG 1</text>
+<text x="893.7" y="590.3" dy=".35em" style="font-size:9.0px" class="t-note">TẦNG 2</text>
+<g class="map-room map-item" data-id="P06"><rect x="733.4" y="194.1" width="64.1" height="27.2"/><text x="765.4" y="207.7" dy=".35em" style="font-size:12.8px">P.06</text><rect x="733.4" y="221.3" width="32.0" height="27.2"/><rect x="765.4" y="221.3" width="32.1" height="27.2"/><text x="749.4" y="234.9" dy=".35em" style="font-size:10.5px" class="cls-am">9/3</text><text x="781.5" y="234.9" dy=".35em" style="font-size:10.5px" class="cls-pm">8/6</text></g>
+<g class="map-room map-item" data-id="P07"><rect x="797.5" y="194.1" width="64.1" height="27.2"/><text x="829.6" y="207.7" dy=".35em" style="font-size:12.8px">P.07</text><rect x="797.5" y="221.3" width="32.1" height="27.2"/><rect x="829.6" y="221.3" width="32.0" height="27.2"/><text x="813.5" y="234.9" dy=".35em" style="font-size:10.5px" class="cls-am">9/4</text><text x="845.6" y="234.9" dy=".35em" style="font-size:10.5px" class="cls-pm">8/7</text></g>
+<g class="map-room map-item" data-id="P18"><rect x="861.6" y="194.1" width="64.1" height="27.2"/><text x="893.7" y="207.7" dy=".35em" style="font-size:12.8px">P.18</text><rect x="861.6" y="221.3" width="32.1" height="27.2"/><rect x="893.7" y="221.3" width="32.0" height="27.2"/><text x="877.7" y="234.9" dy=".35em" style="font-size:10.5px" class="cls-am">9/15</text><text x="909.7" y="234.9" dy=".35em" style="font-size:10.5px" class="cls-pm">6/11</text></g>
+<g class="map-room map-item" data-id="P05"><rect x="733.4" y="248.5" width="64.1" height="27.2"/><text x="765.4" y="262.1" dy=".35em" style="font-size:12.8px">P.05</text><rect x="733.4" y="275.7" width="32.0" height="27.2"/><rect x="765.4" y="275.7" width="32.1" height="27.2"/><text x="749.4" y="289.3" dy=".35em" style="font-size:10.5px" class="cls-am">9/2</text><text x="781.5" y="289.3" dy=".35em" style="font-size:10.5px" class="cls-pm">8/5</text></g>
+<g class="map-room map-item" data-id="P08"><rect x="797.5" y="248.5" width="64.1" height="27.2"/><text x="829.6" y="262.1" dy=".35em" style="font-size:12.8px">P.08</text><rect x="797.5" y="275.7" width="32.1" height="27.2"/><rect x="829.6" y="275.7" width="32.0" height="27.2"/><text x="813.5" y="289.3" dy=".35em" style="font-size:10.5px" class="cls-am">9/5</text><text x="845.6" y="289.3" dy=".35em" style="font-size:10.5px" class="cls-pm">6/1</text></g>
+<g class="map-room map-item" data-id="P17"><rect x="861.6" y="248.5" width="64.1" height="27.2"/><text x="893.7" y="262.1" dy=".35em" style="font-size:12.8px">P.17</text><rect x="861.6" y="275.7" width="32.1" height="27.2"/><rect x="893.7" y="275.7" width="32.0" height="27.2"/><text x="877.7" y="289.3" dy=".35em" style="font-size:10.5px" class="cls-am">9/14</text><text x="909.7" y="289.3" dy=".35em" style="font-size:10.5px" class="cls-pm">6/10</text></g>
+<g class="map-room map-item" data-id="P04"><rect x="733.4" y="302.9" width="64.1" height="27.2"/><text x="765.4" y="316.5" dy=".35em" style="font-size:12.8px">P.04</text><rect x="733.4" y="330.1" width="32.0" height="27.2"/><rect x="765.4" y="330.1" width="32.1" height="27.2"/><text x="749.4" y="343.7" dy=".35em" style="font-size:10.5px" class="cls-am">9/1</text><text x="781.5" y="343.7" dy=".35em" style="font-size:10.5px" class="cls-pm">8/4</text></g>
+<g class="map-room map-item" data-id="P09"><rect x="797.5" y="302.9" width="64.1" height="27.2"/><text x="829.6" y="316.5" dy=".35em" style="font-size:12.8px">P.09</text><rect x="797.5" y="330.1" width="32.1" height="27.2"/><rect x="829.6" y="330.1" width="32.0" height="27.2"/><text x="813.5" y="343.7" dy=".35em" style="font-size:10.5px" class="cls-am">9/6</text><text x="845.6" y="343.7" dy=".35em" style="font-size:10.5px" class="cls-pm">6/2</text></g>
+<g class="map-room map-item" data-id="P16"><rect x="861.6" y="302.9" width="64.1" height="27.2"/><text x="893.7" y="316.5" dy=".35em" style="font-size:12.8px">P.16</text><rect x="861.6" y="330.1" width="32.1" height="27.2"/><rect x="893.7" y="330.1" width="32.0" height="27.2"/><text x="877.7" y="343.7" dy=".35em" style="font-size:10.5px" class="cls-am">9/13</text><text x="909.7" y="343.7" dy=".35em" style="font-size:10.5px" class="cls-pm">6/9</text></g>
+<g class="map-room map-item" data-id="P03"><rect x="733.4" y="357.3" width="64.1" height="27.2"/><text x="765.4" y="370.9" dy=".35em" style="font-size:12.8px">P.03</text><rect x="733.4" y="384.5" width="32.0" height="27.2"/><rect x="765.4" y="384.5" width="32.1" height="27.2"/><text x="749.4" y="398.1" dy=".35em" style="font-size:10.5px" class="cls-am">7/3</text><text x="781.5" y="398.1" dy=".35em" style="font-size:10.5px" class="cls-pm">8/3</text></g>
+<g class="map-room map-item" data-id="P10"><rect x="797.5" y="357.3" width="64.1" height="27.2"/><text x="829.6" y="370.9" dy=".35em" style="font-size:12.8px">P.10</text><rect x="797.5" y="384.5" width="32.1" height="27.2"/><rect x="829.6" y="384.5" width="32.0" height="27.2"/><text x="813.5" y="398.1" dy=".35em" style="font-size:10.5px" class="cls-am">9/7</text><text x="845.6" y="398.1" dy=".35em" style="font-size:10.5px" class="cls-pm">6/3</text></g>
+<g class="map-room map-item" data-id="P15"><rect x="861.6" y="357.3" width="64.1" height="27.2"/><text x="893.7" y="370.9" dy=".35em" style="font-size:12.8px">P.15</text><rect x="861.6" y="384.5" width="32.1" height="27.2"/><rect x="893.7" y="384.5" width="32.0" height="27.2"/><text x="877.7" y="398.1" dy=".35em" style="font-size:10.5px" class="cls-am">9/12</text><text x="909.7" y="398.1" dy=".35em" style="font-size:10.5px" class="cls-pm">6/8</text></g>
+<g class="map-room map-item" data-id="P02"><rect x="733.4" y="411.7" width="64.1" height="27.2"/><text x="765.4" y="425.3" dy=".35em" style="font-size:12.8px">P.02</text><rect x="733.4" y="438.9" width="32.0" height="27.2"/><rect x="765.4" y="438.9" width="32.1" height="27.2"/><text x="749.4" y="452.5" dy=".35em" style="font-size:10.5px" class="cls-am">7/2</text><text x="781.5" y="452.5" dy=".35em" style="font-size:10.5px" class="cls-pm">8/2</text></g>
+<g class="map-room map-item" data-id="P11"><rect x="797.5" y="411.7" width="64.1" height="27.2"/><text x="829.6" y="425.3" dy=".35em" style="font-size:12.8px">P.11</text><rect x="797.5" y="438.9" width="32.1" height="27.2"/><rect x="829.6" y="438.9" width="32.0" height="27.2"/><text x="813.5" y="452.5" dy=".35em" style="font-size:10.5px" class="cls-am">9/8</text><text x="845.6" y="452.5" dy=".35em" style="font-size:10.5px" class="cls-pm">6/4</text></g>
+<g class="map-room map-item" data-id="P14"><rect x="861.6" y="411.7" width="64.1" height="27.2"/><text x="893.7" y="425.3" dy=".35em" style="font-size:12.8px">P.14</text><rect x="861.6" y="438.9" width="32.1" height="27.2"/><rect x="893.7" y="438.9" width="32.0" height="27.2"/><text x="877.7" y="452.5" dy=".35em" style="font-size:10.5px" class="cls-am">9/11</text><text x="909.7" y="452.5" dy=".35em" style="font-size:10.5px" class="cls-pm">6/7</text></g>
+<g class="map-room map-item" data-id="P01"><rect x="733.4" y="522.5" width="64.1" height="27.3"/><text x="765.4" y="536.1" dy=".35em" style="font-size:12.8px">P.01</text><rect x="733.4" y="549.8" width="32.0" height="27.2"/><rect x="765.4" y="549.8" width="32.1" height="27.2"/><text x="749.4" y="563.4" dy=".35em" style="font-size:10.5px" class="cls-am">7/1</text><text x="781.5" y="563.4" dy=".35em" style="font-size:10.5px" class="cls-pm">8/1</text></g>
+<g class="map-room map-item" data-id="P12"><rect x="797.5" y="522.5" width="64.1" height="27.3"/><text x="829.6" y="536.1" dy=".35em" style="font-size:12.8px">P.12</text><rect x="797.5" y="549.8" width="32.1" height="27.2"/><rect x="829.6" y="549.8" width="32.0" height="27.2"/><text x="813.5" y="563.4" dy=".35em" style="font-size:10.5px" class="cls-am">9/9</text><text x="845.6" y="563.4" dy=".35em" style="font-size:10.5px" class="cls-pm">6/5</text></g>
+<g class="map-room map-item" data-id="P13"><rect x="861.6" y="522.5" width="64.1" height="27.3"/><text x="893.7" y="536.1" dy=".35em" style="font-size:12.8px">P.13</text><rect x="861.6" y="549.8" width="32.1" height="27.2"/><rect x="893.7" y="549.8" width="32.0" height="27.2"/><text x="877.7" y="563.4" dy=".35em" style="font-size:10.5px" class="cls-am">9/10</text><text x="909.7" y="563.4" dy=".35em" style="font-size:10.5px" class="cls-pm">6/6</text></g>
+<g class="map-room map-item" data-id="ART1"><rect x="373.6" y="520.0" width="109.9" height="57.7"/><text x="428.1" y="548.9" dy=".35em" style="font-size:10.1px">P. MỸ THUẬT 1</text></g>
+<g class="map-room map-item" data-id="TRADITION"><rect x="537.8" y="520.0" width="108.7" height="57.7"/><text x="592.1" y="543.1" dy=".35em" style="font-size:10.1px">P. TRUYỀN</text><text x="592.1" y="554.7" dy=".35em" style="font-size:10.1px">THỐNG</text></g>
+<g class="map-room map-item" data-id="RECORDS"><rect x="646.5" y="520.0" width="54.3" height="57.7"/><text x="673.6" y="543.6" dy=".35em" style="font-size:9.3px">PHÒNG</text><text x="673.6" y="554.2" dy=".35em" style="font-size:9.3px">HỒ SƠ</text></g>
+<g class="map-room map-item" data-id="LIBRARY"><rect x="373.6" y="575.2" width="109.9" height="55.2"/><text x="428.1" y="602.8" dy=".35em" style="font-size:10.8px">P. THƯ VIỆN</text></g>
+<g class="map-room map-item" data-id="PRINCIPAL"><rect x="537.8" y="575.2" width="54.3" height="55.2"/><text x="565.0" y="597.5" dy=".35em" style="font-size:9.3px">P. HIỆU</text><text x="565.0" y="608.1" dy=".35em" style="font-size:9.3px">TRƯỞNG</text></g>
+<g class="map-room map-item" data-id="VICE_PRINCIPAL_1"><rect x="592.1" y="575.2" width="54.4" height="55.2"/><text x="619.3" y="593.0" dy=".35em" style="font-size:8.5px">P. PHÓ</text><text x="619.3" y="602.8" dy=".35em" style="font-size:8.5px">HIỆU</text><text x="619.3" y="612.6" dy=".35em" style="font-size:8.5px">TRƯỞNG</text></g>
+<g class="map-room map-item" data-id="VICE_PRINCIPAL_2"><rect x="646.5" y="575.2" width="54.3" height="55.2"/><text x="673.6" y="593.0" dy=".35em" style="font-size:8.5px">P. PHÓ</text><text x="673.6" y="602.8" dy=".35em" style="font-size:8.5px">HIỆU</text><text x="673.6" y="612.6" dy=".35em" style="font-size:8.5px">TRƯỞNG</text></g>
+<g class="map-room map-item" data-id="ADMIN"><rect x="373.6" y="630.4" width="109.9" height="55.1"/><text x="428.1" y="658.0" dy=".35em" style="font-size:10.1px">P. HÀNH CHÍNH</text></g>
+<g class="map-room map-item" data-id="UNION"><rect x="537.8" y="630.4" width="54.3" height="55.1"/><text x="565.0" y="652.7" dy=".35em" style="font-size:9.3px">P. TIẾP</text><text x="565.0" y="663.3" dy=".35em" style="font-size:9.3px">DÂN</text></g>
+<g class="map-room map-item" data-id="YOUTH"><rect x="592.1" y="630.4" width="54.4" height="55.1"/><text x="619.3" y="652.7" dy=".35em" style="font-size:9.3px">P. ĐOÀN</text><text x="619.3" y="663.3" dy=".35em" style="font-size:9.3px">ĐỘI</text></g>
+<g class="map-room map-item" data-id="MEDICAL"><rect x="646.5" y="630.4" width="54.3" height="55.1"/><text x="673.6" y="658.0" dy=".35em" style="font-size:9.3px">P.Y TẾ</text></g>
+<g class="map-room map-item" data-id="WATER"><rect x="483.5" y="520.0" width="27.1" height="165.5"/><g transform="rotate(-90 497.1 602.8)"><text x="497.1" y="602.8" dy=".35em" style="font-size:10.1px">BÀN NƯỚC GV</text></g></g>
+<g class="map-room map-item" data-id="STAIRS_ADMIN"><rect x="510.6" y="520.0" width="27.2" height="165.5"/><g transform="rotate(-90 524.2 602.8)"><text x="524.2" y="602.8" dy=".35em" style="font-size:10.1px">CẦU THANG</text></g></g>
+<g transform="rotate(-90 366.0 548.9)"><text x="366.0" y="548.9" dy=".35em" style="font-size:8.5px" class="t-note">TẦNG 2</text></g>
+<g transform="rotate(-90 366.0 604.0)"><text x="366.0" y="604.0" dy=".35em" style="font-size:8.5px" class="t-note">TẦNG 1</text></g>
+<g transform="rotate(-90 366.0 658.0)"><text x="366.0" y="658.0" dy=".35em" style="font-size:8.5px" class="t-note">TRỆT</text></g>
+
+</svg>
+        </div>
+                    <div class="map-footnote"><b>Phòng chức năng:</b> tên phòng được gắn trực tiếp với mã phòng trên sơ đồ (ví dụ: Tin học 1 – P.31). &nbsp; <b>Lưu ý:</b> Bản đồ số hóa theo sơ đồ tổng thể năm học <span class="yearText">2026–2027</span>; khung sơ đồ dùng bố cục chuẩn của trường, tên phòng và lớp có thể sửa riêng cho từng năm; vị trí và kích thước hiển thị mang tính sơ đồ, không phải bản vẽ đo đạc.</div>
+                </div>
+            </div>
+
+            <!-- Ảnh sơ đồ của từng năm học -->
+            <div id="imageMapView" class="uploaded-map-box hidden">
+                <img id="yearMapPreview" src="" alt="Ảnh sơ đồ theo năm học">
+                <p id="yearMapCaption" class="map-caption"></p>
+            </div>
+        </section>
+
+        <!-- THÔNG TIN, TÌM ĐƯỜNG, TRUY CẬP NHANH (chức năng V3, theo từng năm) -->
+        <div id="v3Side" class="side-panel v3-side">
+        <section class="info-card">
+          <div class="card-kicker">THÔNG TIN ĐỊA ĐIỂM</div>
+          <div id="infoIcon" class="info-icon">⌖</div>
+          <h3 id="infoName">Chưa chọn địa điểm</h3>
+          <p id="infoDescription">Nhấn vào một phòng hoặc khu vực trên bản đồ để xem thông tin tại đây.</p>
+          <div id="roomPhotoBox" class="room-photo hidden">
+            <div class="room-photo-frame"><img id="roomPhotoImg" alt="" hidden><span id="roomPhotoEmpty">Chưa có ảnh phòng này</span></div>
+            <div class="room-photo-actions admin-only">
+              <button type="button" class="secondary-button" id="roomPhotoUpload">📷 Tải ảnh phòng</button>
+              <button type="button" class="secondary-button" id="roomPhotoDelete" hidden>🗑 Xóa ảnh</button>
+            </div>
+            <input type="file" id="roomPhotoInput" accept="image/*" hidden>
+          </div>
+          <div class="info-meta" id="infoMeta"></div>
+        </section>
+
+        <section class="route-card">
+          <div class="card-kicker">TÌM ĐƯỜNG NỘI BỘ</div>
+          <label>Điểm xuất phát
+            <select id="startPoint"><option value="FRONT_GATE">Cổng trước</option></select>
+          </label>
+          <label>Điểm cần đến
+            <select id="endPoint"><option value="">Chọn địa điểm</option></select>
+          </label>
+          <button id="routeButton" class="primary-button">Tìm đường</button>
+          <div id="routeResult" class="route-result">Chọn điểm đến để xem gợi ý lộ trình.</div>
+        </section>
+        <section class="quick-card">
+          <div class="card-kicker">TRUY CẬP NHANH</div>
+          <div class="quick-links">
+            <button data-quick="LIBRARY">Thư viện</button>
+            <button data-quick="ADMIN">Hành chính</button>
+            <button data-quick="CANTEEN">Căn tin</button>
+            <button data-quick="CENTRAL_YARD">Sân trường</button>
+          </div>
+        </section>
+      </div>
+
+        <!-- CÁC HÌNH ẢNH KHÁC ĐẶT CUỐI TRANG, CÓ THỂ CHỈNH KÍCH THƯỚC CÂN ĐỐI -->
+        <section class="card gallery-section">
+            <div class="gallery-header">
+                <div>
+                    <h2>🖼️ Hình ảnh khuôn viên nhà trường</h2>
+                    <p class="section-sub">Điều chỉnh kích thước hiển thị cân đối theo nhu cầu trình bày.</p>
+                </div>
+                <div class="size-controls">
+                    <span>Cỡ ảnh:</span>
+                    <button type="button" class="chip" onclick="setGallerySize('small')">Nhỏ</button>
+                    <button type="button" class="chip active" onclick="setGallerySize('medium')">Vừa</button>
+                    <button type="button" class="chip" onclick="setGallerySize('large')">Lớn</button>
+                </div>
+            </div>
+
+            <div id="schoolGallery" class="gallery-grid size-medium">
+                <figure class="gallery-item">
+                    <img src="anh-truong-1.jpg" alt="Hoạt động tập trung tại sân trường">
+                    <figcaption>Sinh hoạt &amp; tập trung toàn trường</figcaption>
+                </figure>
+                <figure class="gallery-item">
+                    <img src="anh-truong-2.jpg" alt="Quang cảnh khuôn viên trường nhìn từ trên cao">
+                    <figcaption>Toàn cảnh khuôn viên trường học</figcaption>
+                </figure>
+                <figure class="gallery-item">
+                    <img src="anh-truong-3.jpg" alt="Sân trường rợp bóng cây xanh">
+                    <figcaption>Không gian xanh trong sân trường</figcaption>
+                </figure>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="site-footer">
+        <p><strong>SMART SCHOOL MAP</strong> • Trường THCS Nguyễn Đức Ứng</p>
+        <p>Bản đồ số hỗ trợ học sinh, giáo viên và khách tham quan tra cứu khuôn viên</p>
+    </footer>
+
+    <div id="lightbox" class="lightbox hidden"><img id="lightboxImg" alt=""></div>
+    <div id="qrModal" class="lightbox hidden"><div class="qr-card">
+        <h3 id="qrTitle"></h3><div id="qrBox"></div>
+        <p id="qrUrl" class="qr-url"></p><p id="qrWarn" class="qr-warn"></p>
+        <div class="qr-actions">
+            <button type="button" class="btn-secondary" id="qrPrintOne">🖨 In mã này</button>
+            <button type="button" class="btn-secondary" id="qrPrintAll">🖨 In tất cả mã QR</button>
+            <button type="button" class="btn-primary" id="qrClose">Đóng</button>
+        </div>
+    </div></div>
+    <div id="classModal" class="lightbox hidden"><div class="class-card">
+        <h3 id="classTitle"></h3>
+        <p class="qr-url">Ghi tên lớp học ở từng phòng. Để trống nếu phòng không có lớp. Phòng chức năng (Tin học, Âm nhạc, KHTN...) không có ô lớp trên sơ đồ.</p>
+        <div class="class-scroll"><table id="classTable"><thead><tr><th>Phòng</th><th>Tầng · Dãy</th><th>Buổi sáng</th><th>Buổi chiều</th></tr></thead><tbody></tbody></table></div>
+        <div class="qr-actions">
+            <button type="button" class="btn-secondary" id="classClear">Xóa hết</button>
+            <button type="button" class="btn-secondary" id="classCancel">Hủy</button>
+            <button type="button" class="btn-primary" id="classSave">Lưu</button>
+        </div>
+    </div></div>
+    <script>['admin-config.js','du-lieu.js'].forEach(function(f){document.write('<script src="'+f+'?t='+Math.floor(Date.now()/60000)+'"><\/script>');});</script>
+    <script src="qrlib.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

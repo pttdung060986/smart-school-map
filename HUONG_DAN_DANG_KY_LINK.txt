@@ -1,0 +1,25 @@
+ĐĂNG KÝ LINK CHO MỌI NGƯỜI DÙNG (làm 1 lần, miễn phí, khoảng 10 phút)
+
+BƯỚC 1 - Tạo tài khoản và kho chứa
+- Vào github.com -> Sign up (đăng ký). Sau đó bấm dấu "+" -> New repository.
+- Repository name: so-do-truong (hoặc tên bạn thích, viết liền không dấu). Chọn Public. Bấm Create repository.
+
+BƯỚC 2 - Tải toàn bộ file lên
+- Giải nén file zip. Trong kho vừa tạo bấm "uploading an existing file".
+- Kéo thả TẤT CẢ file và thư mục bên trong thư mục đã giải nén (index.html, app.js, style.css, các ảnh, thư mục phong, file .nojekyll...). Bấm Commit changes.
+
+BƯỚC 3 - Bật link
+- Settings -> Pages -> Branch: main, thư mục / (root) -> Save.
+- Chờ 1-2 phút, link hiện ra dạng: https://TEN-TAI-KHOAN.github.io/so-do-truong/  -> đây là link gửi cho học sinh, phụ huynh.
+
+BƯỚC 4 - Tạo token để nút "Cập nhật lên web" hoạt động
+- Avatar góc phải -> Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens -> Generate new token.
+- Repository access: Only select repositories -> chọn kho so-do-truong.
+- Permissions -> Repository permissions -> Contents: Read and write. Tạo token và sao chép (chỉ hiện 1 lần).
+
+BƯỚC 5 - Kết nối trong app (1 lần)
+- Mở link -> "🔒 Quản trị" -> mật khẩu ndu@2026 -> "⚙ Kết nối GitHub".
+- Nhập tên tài khoản, tên kho, nhánh main, dán token -> "Lưu & kiểm tra".
+- Từ nay chỉ cần sửa dữ liệu rồi bấm "☁ Cập nhật lên web".
+
+AN TOÀN: token chỉ lưu trên trình duyệt của admin; không đưa token cho người khác. Kho Public nên mọi người xem được file dữ liệu (không có thông tin nhạy cảm).
